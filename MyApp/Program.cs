@@ -26,26 +26,37 @@ services.AddIdentity<ApplicationUser, IdentityRole>(options => {
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
     
-services.AddAuthentication(IISDefaults.AuthenticationScheme)
-    .AddFacebook(options => { /* Create App https://developers.facebook.com/apps */
+var auth = services.AddAuthentication(IISDefaults.AuthenticationScheme);
+
+// Only register external logins that are configured, as they throw on every request without their settings
+if (!string.IsNullOrEmpty(config["oauth.facebook.AppId"]))
+{
+    auth.AddFacebook(options => { /* Create App https://developers.facebook.com/apps */
         options.AppId = config["oauth.facebook.AppId"]!;
         options.AppSecret = config["oauth.facebook.AppSecret"]!;
         options.SaveTokens = true;
         options.Scope.Clear();
         config.GetSection("oauth.facebook.Permissions").GetChildren()
             .Each(x => options.Scope.Add(x.Value!));
-    })
-    .AddGoogle(options => { /* Create App https://console.developers.google.com/apis/credentials */
+    });
+}
+if (!string.IsNullOrEmpty(config["oauth.google.ConsumerKey"]))
+{
+    auth.AddGoogle(options => { /* Create App https://console.developers.google.com/apis/credentials */
         options.ClientId = config["oauth.google.ConsumerKey"]!;
         options.ClientSecret = config["oauth.google.ConsumerSecret"]!;
         options.SaveTokens = true;
-    })
-    .AddMicrosoftAccount(options => { /* Create App https://apps.dev.microsoft.com */
+    });
+}
+if (!string.IsNullOrEmpty(config["oauth.microsoft.AppId"]))
+{
+    auth.AddMicrosoftAccount(options => { /* Create App https://apps.dev.microsoft.com */
         options.ClientId = config["oauth.microsoft.AppId"]!;
         options.ClientSecret = config["oauth.microsoft.AppSecret"]!;
         options.SaveTokens = true;
     });
-    
+}
+
 services.Configure<ForwardedHeadersOptions>(options => {
     //https://github.com/aspnet/IISIntegration/issues/140#issuecomment-215135928
     options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
